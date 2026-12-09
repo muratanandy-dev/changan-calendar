@@ -1,2 +1,0 @@
-# changan-calendar
-Календарь
