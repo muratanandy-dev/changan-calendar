@@ -1,0 +1,195 @@
+* { box-sizing: border-box; }
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f0f0f0;
+  margin: 0;
+  padding: 20px;
+  color: #333;
+}
+
+.app {
+  max-width: 900px;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 15px;
+}
+
+h1 {
+  font-size: 20px;
+  margin: 0 0 15px;
+  font-weight: normal;
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 10px;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.nav button {
+  background: #e8e8e8;
+  border: 1px solid #bbb;
+  padding: 5px 12px;
+  cursor: pointer;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.nav button:hover { background: #dcdcdc; }
+
+.nav .month-title {
+  font-size: 16px;
+  font-weight: bold;
+  min-width: 150px;
+  text-align: center;
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  margin-bottom: 3px;
+}
+
+.weekdays div {
+  text-align: center;
+  font-size: 12px;
+  color: #777;
+  padding: 5px 0;
+  background: #f7f7f7;
+  border: 1px solid #e0e0e0;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.day {
+  min-height: 80px;
+  border: 1px solid #ddd;
+  background: #fafafa;
+  padding: 4px;
+  cursor: pointer;
+  position: relative;
+  font-size: 13px;
+}
+
+.day:hover { background: #eef5ff; }
+
+.day.other-month { background: #f4f4f4; color: #aaa; }
+
+.day.today { border-color: #4a90d9; background: #eaf2fb; }
+
+.day.selected { border-color: #e67e22; box-shadow: 0 0 0 2px #f5c28a inset; }
+
+.day .num {
+  font-weight: bold;
+  display: inline-block;
+  margin-bottom: 2px;
+}
+
+.note {
+  font-size: 11px;
+  background: #fffbe0;
+  border: 1px solid #e6d97a;
+  border-radius: 2px;
+  padding: 1px 3px;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.more {
+  font-size: 10px;
+  color: #888;
+}
+
+.panel {
+  margin-top: 15px;
+  border-top: 1px solid #ddd;
+  padding-top: 15px;
+}
+
+.panel h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  font-weight: normal;
+}
+
+.add-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.add-form input {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.add-form button {
+  padding: 6px 14px;
+  background: #4a90d9;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.add-form button:hover { background: #3a7cc0; }
+
+.notes-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.notes-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f9f9f9;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  padding: 6px 10px;
+  margin-bottom: 5px;
+  font-size: 14px;
+}
+
+.notes-list li.empty {
+  background: none;
+  border: none;
+  color: #999;
+  font-size: 13px;
+  padding-left: 0;
+}
+
+.notes-list .del {
+  background: none;
+  border: none;
+  color: #c00;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.notes-list .del:hover { color: #900; }
+
+.hint {
+  font-size: 12px;
+  color: #888;
+  margin-top: 8px;
+}

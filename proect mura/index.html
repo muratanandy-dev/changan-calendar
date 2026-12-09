@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#4a90d9">
+<title>Календарь педагога</title>
+<link rel="manifest" href="manifest.json">
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  background: #f0f0f0;
+  margin: 0;
+  padding: 12px;
+  color: #333;
+  font-size: 15px;
+}
+
+/* ============ АВТОРИЗАЦИЯ ============ */
+.auth {
+  max-width: 380px;
+  margin: 40px auto;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 20px;
+}
+.auth h1 { font-size: 18px; font-weight: normal; margin: 0 0 15px; border-bottom: 1px solid #ddd; padding-bottom: 10px; }
+.auth .tabs { display: flex; gap: 5px; margin-bottom: 15px; }
+.auth .tabs button { flex: 1; padding: 9px; border: 1px solid #bbb; background: #e8e8e8; cursor: pointer; border-radius: 6px; font-size: 14px; }
+.auth .tabs button.active { background: #4a90d9; color: #fff; border-color: #4a90d9; }
+.auth label { display: block; font-size: 13px; color: #555; margin-bottom: 4px; }
+.auth input { width: 100%; padding: 9px 10px; border: 1px solid #bbb; border-radius: 6px; font-size: 15px; margin-bottom: 12px; }
+.auth .submit { width: 100%; padding: 10px; background: #4a90d9; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 15px; }
+.auth .submit:hover { background: #3a7cc0; }
+.auth .msg { font-size: 13px; margin-top: 10px; min-height: 18px; }
+.auth .msg.error { color: #c00; }
+.auth .msg.ok { color: #080; }
+.hidden { display: none !important; }
+
+/* ============ ОСНОВНОЙ ЭКРАН ============ */
+.app { max-width: 900px; margin: 0 auto; background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 12px; }
+
+.topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  border-bottom: 1px solid #ddd; padding-bottom: 10px; margin-bottom: 12px;
+  flex-wrap: wrap; gap: 6px;
+}
+.topbar h1 { font-size: 18px; margin: 0; font-weight: normal; }
+.topbar .user { font-size: 13px; color: #555; display: flex; align-items: center; gap: 8px; }
+.topbar .user button {
+  background: #e8e8e8; border: 1px solid #bbb; padding: 5px 10px;
+  border-radius: 6px; cursor: pointer; font-size: 13px;
+}
+
+/* Ближайшие дела */
+.upcoming {
+  background: #eef5ff; border: 1px solid #c9dcf2; border-radius: 6px;
+  padding: 8px 12px; margin-bottom: 12px; font-size: 13px;
+}
+.upcoming strong { color: #2c5f9e; }
+.upcoming ul { margin: 4px 0 0 18px; padding: 0; }
+.upcoming li { margin-bottom: 2px; }
+.upcoming .empty { color: #888; }
+
+.nav { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.nav button {
+  background: #e8e8e8; border: 1px solid #bbb; padding: 7px 12px;
+  cursor: pointer; border-radius: 6px; font-size: 14px;
+}
+.nav button:hover { background: #dcdcdc; }
+.nav .month-title { font-size: 15px; font-weight: bold; flex: 1; text-align: center; min-width: 120px; }
+
+.weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-bottom: 2px; }
+.weekdays div { text-align: center; font-size: 11px; color: #777; padding: 5px 0; background: #f7f7f7; border: 1px solid #e0e0e0; }
+
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.day {
+  min-height: 70px; border: 1px solid #ddd; background: #fafafa;
+  padding: 3px; cursor: pointer; position: relative; font-size: 12px;
+  overflow: hidden;
+}
+.day:hover { background: #eef5ff; }
+.day.other-month { background: #f4f4f4; color: #aaa; }
+.day.today { border-color: #4a90d9; background: #eaf2fb; }
+.day.selected { border-color: #e67e22; box-shadow: 0 0 0 2px #f5c28a inset; }
+.day .num { font-weight: bold; display: inline-block; margin-bottom: 1px; font-size: 13px; }
+.day .dot {
+  display: inline-block; width: 6px; height: 6px; background: #e67e22;
+  border-radius: 50%; margin-left: 3px; vertical-align: middle;
+}
+
+.note {
+  font-size: 10px; background: #fffbe0; border: 1px solid #e6d97a;
+  border-radius: 2px; padding: 1px 3px; margin-bottom: 1px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.more { font-size: 9px; color: #888; }
+
+.panel { margin-top: 12px; border-top: 1px solid #ddd; padding-top: 12px; }
+.panel h2 { font-size: 15px; margin: 0 0 8px; font-weight: normal; }
+
+.add-form { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.add-form input[type="text"] { flex: 1; min-width: 140px; padding: 8px; border: 1px solid #bbb; border-radius: 6px; font-size: 14px; }
+.add-form input[type="time"] { padding: 8px; border: 1px solid #bbb; border-radius: 6px; font-size: 14px; }
+.add-form button {
+  padding: 8px 14px; background: #4a90d9; color: #fff; border: none;
+  border-radius: 6px; cursor: pointer; font-size: 14px;
+}
+.add-form button:hover { background: #3a7cc0; }
+
+.notes-list { list-style: none; padding: 0; margin: 0; }
+.notes-list li {
+  display: flex; justify-content: space-between; align-items: center;
+  background: #f9f9f9; border: 1px solid #e0e0e0; border-radius: 6px;
+  padding: 8px 10px; margin-bottom: 5px; font-size: 14px; gap: 8px;
+}
+.notes-list li.empty { background: none; border: none; color: #999; font-size: 13px; padding-left: 0; }
+.notes-list .text { flex: 1; }
+.notes-list .time { color: #4a90d9; font-weight: bold; margin-right: 6px; }
+.notes-list .bell { color: #e67e22; margin-left: 4px; }
+.notes-list .del {
+  background: none; border: none; color: #c00; cursor: pointer;
+  font-size: 20px; line-height: 1; padding: 0 4px;
+}
+
+.hint { font-size: 12px; color: #888; margin-top: 8px; }
+
+/* Разрешение на уведомления */
+.notify-bar {
+  background: #fffbe0; border: 1px solid #e6d97a; border-radius: 6px;
+  padding: 8px 12px; margin-bottom: 12px; font-size: 13px;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.notify-bar button {
+  background: #e67e22; color: #fff; border: none; padding: 6px 12px;
+  border-radius: 6px; cursor: pointer; font-size: 13px;
+}
+
+/* ============ ТЕЛЕФОН ============ */
+@media (max-width: 600px) {
+  body { padding: 6px; font-size: 14px; }
+  .app, .auth { border-radius: 6px; padding: 10px; }
+  .auth { margin: 20px auto; }
+  .day { min-height: 52px; font-size: 11px; padding: 2px; }
+  .day .num { font-size: 12px; }
+  .note { font-size: 9px; padding: 0 2px; }
+  .more { font-size: 8px; }
+  .weekdays div { font-size: 10px; padding: 4px 0; }
+  .nav button { padding: 8px 10px; font-size: 13px; }
+  .nav .month-title { font-size: 14px; }
+  .topbar h1 { font-size: 16px; }
+  .add-form input[type="text"] { min-width: 100%; }
+  .add-form input[type="time"] { width: 100%; }
+  .add-form button { width: 100%; padding: 10px; }
+  .notes-list li { font-size: 13px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============ АВТОРИЗАЦИЯ ============ -->
+<div class="auth" id="authScreen">
+  <h1 id="authTitle">Вход</h1>
+  <div class="tabs">
+    <button id="tabLogin" class="active">Вход</button>
+    <button id="tabRegister">Регистрация</button>
+  </div>
+  <label for="authLogin">Логин</label>
+  <input type="text" id="authLogin" placeholder="например: ivan" maxlength="20" autocomplete="username">
+  <label for="authPass">Пароль</label>
+  <input type="password" id="authPass" placeholder="не меньше 4 символов" maxlength="40" autocomplete="current-password">
+  <button class="submit" id="authSubmit">Войти</button>
+  <div class="msg" id="authMsg"></div>
+</div>
+
+<!-- ============ КАЛЕНДАРЬ ============ -->
+<div class="app hidden" id="appScreen">
+
+  <div class="topbar">
+    <h1>Календарь педагога</h1>
+    <div class="user">
+      <span>Вы: <b id="currentUser"></b></span>
+      <button id="logoutBtn">Выйти</button>
+    </div>
+  </div>
+
+  <div class="notify-bar" id="notifyBar">
+    <span>🔔 Разрешите уведомления, чтобы не пропустить дела.</span>
+    <button id="allowNotify">Разрешить</button>
+  </div>
+
+  <div class="upcoming" id="upcoming"></div>
+
+  <div class="nav">
+    <button id="prevMonth">←</button>
+    <div class="month-title" id="monthTitle"></div>
+    <button id="nextMonth">→</button>
+    <button id="todayBtn">Сегодня</button>
+  </div>
+
+  <div class="weekdays">
+    <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div>
+  </div>
+  <div class="days" id="days"></div>
+
+  <div class="panel">
+    <h2 id="panelTitle">Заметки</h2>
+    <div class="add-form">
+      <input type="text" id="noteInput" placeholder="Новое дело..." maxlength="80">
+      <input type="time" id="noteTime" title="Время (необязательно)">
+      <button id="addBtn">Добавить</button>
+    </div>
+    <ul class="notes-list" id="notesList"></ul>
+    <div class="hint">Кликните на день. У дела можно указать время — тогда придёт уведомление.</div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   ПОЛЬЗОВАТЕЛИ
+   users = {
+     "ivan": { password: hash, notes: { "2026-12-09": [{text:"...", time:"14:30"}] } }
+   }
+   ========================================================= */
+function simpleHash(str) {
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) {
+    h = ((h << 5) + h) + str.charCodeAt(i);
+    h = h & 0xffffffff;
+  }
+  return String(h >>> 0);
+}
+function loadUsers() {
+  try { return JSON.parse(localStorage.getItem('calUsers') || '{}'); }
+  catch (e) { return {}; }
+}
+function saveUsers(users) { localStorage.setItem('calUsers', JSON.stringify(users)); }
+
+let users = loadUsers();
+let currentUser = localStorage.getItem('calCurrent') || null;
+if (currentUser && !users[currentUser]) currentUser = null;
+
+/* =========================================================
+   АВТОРИЗАЦИЯ
+   ========================================================= */
+const authScreen = document.getElementById('authScreen');
+const appScreen = document.getElementById('appScreen');
+const authTitle = document.getElementById('authTitle');
+const authLogin = document.getElementById('authLogin');
+const authPass = document.getElementById('authPass');
+const authSubmit = document.getElementById('authSubmit');
+const authMsg = document.getElementById('authMsg');
+const tabLogin = document.getElementById('tabLogin');
+const tabRegister = document.getElementById('tabRegister');
+const currentUserEl = document.getElementById('currentUser');
+
+let authMode = 'login';
+
+function setAuthMode(mode) {
+  authMode = mode;
+  authMsg.textContent = '';
+  authMsg.className = 'msg';
+  if (mode === 'login') {
+    authTitle.textContent = 'Вход';
+    authSubmit.textContent = 'Войти';
+    tabLogin.classList.add('active');
+    tabRegister.classList.remove('active');
+  } else {
+    authTitle.textContent = 'Регистрация';
+    authSubmit.textContent = 'Зарегистрироваться';
+    tabRegister.classList.add('active');
+    tabLogin.classList.remove('active');
+  }
+}
+function showMsg(text, type) {
+  authMsg.textContent = text;
+  authMsg.className = 'msg ' + (type || '');
+}
+tabLogin.addEventListener('click', () => setAuthMode('login'));
+tabRegister.addEventListener('click', () => setAuthMode('register'));
+
+authSubmit.addEventListener('click', () => {
+  const login = authLogin.value.trim().toLowerCase();
+  const pass = authPass.value;
+  if (!login) { showMsg('Введите логин.', 'error'); return; }
+  if (!pass) { showMsg('Введите пароль.', 'error'); return; }
+  if (login.length < 3) { showMsg('Логин — минимум 3 символа.', 'error'); return; }
+  if (pass.length < 4) { showMsg('Пароль — минимум 4 символа.', 'error'); return; }
+
+  if (authMode === 'register') {
+    if (users[login]) { showMsg('Такой логин уже занят.', 'error'); return; }
+    users[login] = { password: simpleHash(pass), notes: {} };
+    saveUsers(users);
+    showMsg('Аккаунт создан! Теперь входите.', 'ok');
+    authPass.value = '';
+    setAuthMode('login');
+    authLogin.value = login;
+    return;
+  }
+  if (!users[login]) { showMsg('Пользователь не найден.', 'error'); return; }
+  if (users[login].password !== simpleHash(pass)) { showMsg('Неверный пароль.', 'error'); return; }
+
+  currentUser = login;
+  localStorage.setItem('calCurrent', currentUser);
+  authPass.value = '';
+  authMsg.textContent = '';
+  enterApp();
+});
+
+[authLogin, authPass].forEach(el => {
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') authSubmit.click(); });
+});
+
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  currentUser = null;
+  localStorage.removeItem('calCurrent');
+  appScreen.classList.add('hidden');
+  authScreen.classList.remove('hidden');
+  authLogin.value = '';
+  authPass.value = '';
+  setAuthMode('login');
+});
+
+/* =========================================================
+   КАЛЕНДАРЬ
+   ========================================================= */
+let notes = {};
+const today = new Date();
+let viewYear = today.getFullYear();
+let viewMonth = today.getMonth();
+let selectedKey = null;
+
+const daysEl = document.getElementById('days');
+const monthTitleEl = document.getElementById('monthTitle');
+const panelTitleEl = document.getElementById('panelTitle');
+const notesListEl = document.getElementById('notesList');
+const noteInput = document.getElementById('noteInput');
+const noteTime = document.getElementById('noteTime');
+const addBtn = document.getElementById('addBtn');
+const upcomingEl = document.getElementById('upcoming');
+const notifyBar = document.getElementById('notifyBar');
+
+const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь',
+                'Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+
+function keyOf(y, m, d) {
+  return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+function saveNotes() {
+  if (!currentUser) return;
+  users[currentUser].notes = notes;
+  saveUsers(users);
+}
+function todayKey() {
+  return keyOf(today.getFullYear(), today.getMonth(), today.getDate());
+}
+
+function enterApp() {
+  authScreen.classList.add('hidden');
+  appScreen.classList.remove('hidden');
+  currentUserEl.textContent = currentUser;
+
+  notes = users[currentUser].notes || {};
+  // приведём старый формат (строки) к новому ({text,time})
+  Object.keys(notes).forEach(k => {
+    notes[k] = notes[k].map(n => typeof n === 'string' ? { text: n, time: '' } : n);
+  });
+
+  selectedKey = todayKey();
+  viewYear = today.getFullYear();
+  viewMonth = today.getMonth();
+
+  renderCalendar();
+  renderPanel();
+  renderUpcoming();
+  updateNotifyBar();
+  scheduleNotifications();
+}
+
+function renderCalendar() {
+  monthTitleEl.textContent = `${MONTHS[viewMonth]} ${viewYear}`;
+  daysEl.innerHTML = '';
+
+  const firstDay = new Date(viewYear, viewMonth, 1);
+  let startOffset = firstDay.getDay() - 1;
+  if (startOffset < 0) startOffset = 6;
+
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate();
+  const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+
+  for (let i = 0; i < totalCells; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'day';
+    let dayNum, cellYear = viewYear, cellMonth = viewMonth, otherMonth = false;
+
+    if (i < startOffset) {
+      dayNum = daysInPrevMonth - startOffset + i + 1;
+      cellMonth = viewMonth - 1;
+      if (cellMonth < 0) { cellMonth = 11; cellYear--; }
+      otherMonth = true;
+    } else if (i >= startOffset + daysInMonth) {
+      dayNum = i - startOffset - daysInMonth + 1;
+      cellMonth = viewMonth + 1;
+      if (cellMonth > 11) { cellMonth = 0; cellYear++; }
+      otherMonth = true;
+    } else {
+      dayNum = i - startOffset + 1;
+    }
+
+    const key = keyOf(cellYear, cellMonth, dayNum);
+    if (otherMonth) cell.classList.add('other-month');
+    if (key === todayKey()) cell.classList.add('today');
+    if (key === selectedKey) cell.classList.add('selected');
+
+    const numEl = document.createElement('div');
+    numEl.className = 'num';
+    numEl.textContent = dayNum;
+
+    const dayNotes = notes[key] || [];
+    if (dayNotes.length > 0) {
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      numEl.appendChild(dot);
+    }
+    cell.appendChild(numEl);
+
+    dayNotes.slice(0, 2).forEach(n => {
+      const el = document.createElement('div');
+      el.className = 'note';
+      el.textContent = (n.time ? n.time + ' ' : '') + n.text;
+      cell.appendChild(el);
+    });
+    if (dayNotes.length > 2) {
+      const more = document.createElement('div');
+      more.className = 'more';
+      more.textContent = `+${dayNotes.length - 2}`;
+      cell.appendChild(more);
+    }
+
+    cell.addEventListener('click', () => {
+      selectedKey = key;
+      if (otherMonth) { viewYear = cellYear; viewMonth = cellMonth; }
+      renderCalendar();
+      renderPanel();
+    });
+
+    daysEl.appendChild(cell);
+  }
+}
+
+function renderPanel() {
+  notesListEl.innerHTML = '';
+  if (!selectedKey) {
+    panelTitleEl.textContent = 'Заметки — выберите день';
+    noteInput.disabled = true;
+    noteTime.disabled = true;
+    addBtn.disabled = true;
+    return;
+  }
+  const [y, m, d] = selectedKey.split('-').map(Number);
+  panelTitleEl.textContent = `Заметки на ${d}.${String(m).padStart(2, '0')}.${y}`;
+  noteInput.disabled = false;
+  noteTime.disabled = false;
+  addBtn.disabled = false;
+
+  const list = notes[selectedKey] || [];
+  if (list.length === 0) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = 'Пока пусто. Добавьте первое дело.';
+    notesListEl.appendChild(li);
+    return;
+  }
+  list.forEach((item, index) => {
+    const li = document.createElement('li');
+    const span = document.createElement('span');
+    span.className = 'text';
+    if (item.time) {
+      const t = document.createElement('span');
+      t.className = 'time';
+      t.textContent = item.time;
+      span.appendChild(t);
+    }
+    span.appendChild(document.createTextNode(item.text));
+    if (item.time) {
+      const bell = document.createElement('span');
+      bell.className = 'bell';
+      bell.textContent = '🔔';
+      span.appendChild(bell);
+    }
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.textContent = '×';
+    del.title = 'Удалить';
+    del.addEventListener('click', () => {
+      notes[selectedKey].splice(index, 1);
+      if (notes[selectedKey].length === 0) delete notes[selectedKey];
+      saveNotes();
+      renderCalendar();
+      renderPanel();
+      renderUpcoming();
+      scheduleNotifications();
+    });
+    li.appendChild(span);
+    li.appendChild(del);
+    notesListEl.appendChild(li);
+  });
+}
+
+function addNote() {
+  if (!selectedKey) return;
+  const text = noteInput.value.trim();
+  if (!text) return;
+  const time = noteTime.value || '';
+  if (!notes[selectedKey]) notes[selectedKey] = [];
+  notes[selectedKey].push({ text, time });
+  saveNotes();
+  noteInput.value = '';
+  noteTime.value = '';
+  noteInput.focus();
+  renderCalendar();
+  renderPanel();
+  renderUpcoming();
+  scheduleNotifications();
+}
+
+addBtn.addEventListener('click', addNote);
+noteInput.addEventListener('keydown', e => { if (e.key === 'Enter') addNote(); });
+
+document.getElementById('prevMonth').addEventListener('click', () => {
+  viewMonth--;
+  if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+  renderCalendar();
+});
+document.getElementById('nextMonth').addEventListener('click', () => {
+  viewMonth++;
+  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  renderCalendar();
+});
+document.getElementById('todayBtn').addEventListener('click', () => {
+  viewYear = today.getFullYear();
+  viewMonth = today.getMonth();
+  selectedKey = todayKey();
+  renderCalendar();
+  renderPanel();
+});
+
+/* =========================================================
+   БЛИЖАЙШИЕ ДЕЛА
+   ========================================================= */
+function renderUpcoming() {
+  const items = [];
+  const now = new Date();
+  const todayStr = todayKey();
+  const tomorrow = new Date(now.getTime() + 86400000);
+  const tomorrowStr = keyOf(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate());
+
+  Object.keys(notes).forEach(key => {
+    notes[key].forEach(n => {
+      if (!n.time) return;
+      const dt = new Date(key + 'T' + n.time);
+      if (isNaN(dt)) return;
+      if (dt >= now) items.push({ dt, text: n.text, key });
+    });
+  });
+  items.sort((a, b) => a.dt - b.dt);
+
+  if (items.length === 0) {
+    upcomingEl.innerHTML = '<span class="empty">Ближайших дел с временем нет.</span>';
+    return;
+  }
+  let html = '<strong>Ближайшие дела:</strong><ul>';
+  items.slice(0, 5).forEach(it => {
+    const k = keyOf(it.dt.getFullYear(), it.dt.getMonth(), it.dt.getDate());
+    let dayLabel;
+    if (k === todayStr) dayLabel = 'Сегодня';
+    else if (k === tomorrowStr) dayLabel = 'Завтра';
+    else dayLabel = `${it.dt.getDate()}.${String(it.dt.getMonth()+1).padStart(2,'0')}`;
+    const hh = String(it.dt.getHours()).padStart(2,'0');
+    const mm = String(it.dt.getMinutes()).padStart(2,'0');
+    html += `<li>${dayLabel} в ${hh}:${mm} — ${escapeHtml(it.text)}</li>`;
+  });
+  html += '</ul>';
+  upcomingEl.innerHTML = html;
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* =========================================================
+   УВЕДОМЛЕНИЯ
+   ========================================================= */
+function updateNotifyBar() {
+  if (!('Notification' in window)) { notifyBar.classList.add('hidden'); return; }
+  if (Notification.permission === 'granted' || Notification.permission === 'denied') {
+    notifyBar.classList.add('hidden');
+  } else {
+    notifyBar.classList.remove('hidden');
+  }
+}
+document.getElementById('allowNotify').addEventListener('click', async () => {
+  if (!('Notification' in window)) return;
+  const perm = await Notification.requestPermission();
+  updateNotifyBar();
+  if (perm === 'granted') {
+    new Notification('Уведомления включены', { body: 'Напоминания о делах будут приходить вовремя.' });
+    scheduleNotifications();
+  }
+});
+
+// Храним таймеры, чтобы не дублировались
+let scheduled = [];
+function scheduleNotifications() {
+  scheduled.forEach(id => clearTimeout(id));
+  scheduled = [];
+
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+  const now = Date.now();
+  const sentKey = 'calSent_' + (currentUser || '');
+  let sent = JSON.parse(localStorage.getItem(sentKey) || '[]');
+
+  Object.keys(notes).forEach(key => {
+    notes[key].forEach(n => {
+      if (!n.time) return;
+      const when = new Date(key + 'T' + n.time).getTime();
+      if (isNaN(when)) return;
+      const id = key + '|' + n.time + '|' + n.text;
+      if (sent.includes(id)) return;
+
+      const delta = when - now;
+      // уведомляем, если время в пределах следующих 24 часов (и не в прошлом более чем на 60 сек)
+      if (delta < -60000) return;
+      if (delta > 24 * 3600 * 1000) return;
+
+      const fire = () => {
+        if (Date.now() < when - 500) return; // ещё рано
+        try {
+          new Notification('Напоминание: ' + n.text, {
+            body: `Запланировано на ${n.time}`,
+            tag: id
+          });
+        } catch (e) {}
+        sent.push(id);
+        localStorage.setItem(sentKey, JSON.stringify(sent));
+      };
+
+      if (delta <= 0) {
+        // время уже пришло (в пределах минуты)
+        fire();
+      } else {
+        const tid = setTimeout(() => { fire(); renderUpcoming(); }, delta);
+        scheduled.push(tid);
+      }
+    });
+  });
+}
+
+// Периодически обновляем «ближайшие дела» и проверяем время
+setInterval(() => {
+  if (currentUser) { renderUpcoming(); scheduleNotifications(); }
+}, 60 * 1000);
+
+/* =========================================================
+   PWA (установка на телефон)
+   ========================================================= */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+/* =========================================================
+   СТАРТ
+   ========================================================= */
+if (currentUser) {
+  enterApp();
+} else {
+  authScreen.classList.remove('hidden');
+  appScreen.classList.add('hidden');
+  setAuthMode('login');
+}
+</script>
+</body>
+</html><!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#4a90d9">
+<title>Календарь педагога</title>
+<link rel="manifest" href="manifest.json">
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  background: #f0f0f0;
+  margin: 0;
+  padding: 12px;
+  color: #333;
+  font-size: 15px;
+}
+
+/* ============ АВТОРИЗАЦИЯ ============ */
+.auth {
+  max-width: 380px;
+  margin: 40px auto;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 20px;
+}
+.auth h1 { font-size: 18px; font-weight: normal; margin: 0 0 15px; border-bottom: 1px solid #ddd; padding-bottom: 10px; }
+.auth .tabs { display: flex; gap: 5px; margin-bottom: 15px; }
+.auth .tabs button { flex: 1; padding: 9px; border: 1px solid #bbb; background: #e8e8e8; cursor: pointer; border-radius: 6px; font-size: 14px; }
+.auth .tabs button.active { background: #4a90d9; color: #fff; border-color: #4a90d9; }
+.auth label { display: block; font-size: 13px; color: #555; margin-bottom: 4px; }
+.auth input { width: 100%; padding: 9px 10px; border: 1px solid #bbb; border-radius: 6px; font-size: 15px; margin-bottom: 12px; }
+.auth .submit { width: 100%; padding: 10px; background: #4a90d9; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 15px; }
+.auth .submit:hover { background: #3a7cc0; }
+.auth .msg { font-size: 13px; margin-top: 10px; min-height: 18px; }
+.auth .msg.error { color: #c00; }
+.auth .msg.ok { color: #080; }
+.hidden { display: none !important; }
+
+/* ============ ОСНОВНОЙ ЭКРАН ============ */
+.app { max-width: 900px; margin: 0 auto; background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 12px; }
+
+.topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  border-bottom: 1px solid #ddd; padding-bottom: 10px; margin-bottom: 12px;
+  flex-wrap: wrap; gap: 6px;
+}
+.topbar h1 { font-size: 18px; margin: 0; font-weight: normal; }
+.topbar .user { font-size: 13px; color: #555; display: flex; align-items: center; gap: 8px; }
+.topbar .user button {
+  background: #e8e8e8; border: 1px solid #bbb; padding: 5px 10px;
+  border-radius: 6px; cursor: pointer; font-size: 13px;
+}
+
+/* Ближайшие дела */
+.upcoming {
+  background: #eef5ff; border: 1px solid #c9dcf2; border-radius: 6px;
+  padding: 8px 12px; margin-bottom: 12px; font-size: 13px;
+}
+.upcoming strong { color: #2c5f9e; }
+.upcoming ul { margin: 4px 0 0 18px; padding: 0; }
+.upcoming li { margin-bottom: 2px; }
+.upcoming .empty { color: #888; }
+
+.nav { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.nav button {
+  background: #e8e8e8; border: 1px solid #bbb; padding: 7px 12px;
+  cursor: pointer; border-radius: 6px; font-size: 14px;
+}
+.nav button:hover { background: #dcdcdc; }
+.nav .month-title { font-size: 15px; font-weight: bold; flex: 1; text-align: center; min-width: 120px; }
+
+.weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-bottom: 2px; }
+.weekdays div { text-align: center; font-size: 11px; color: #777; padding: 5px 0; background: #f7f7f7; border: 1px solid #e0e0e0; }
+
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.day {
+  min-height: 70px; border: 1px solid #ddd; background: #fafafa;
+  padding: 3px; cursor: pointer; position: relative; font-size: 12px;
+  overflow: hidden;
+}
+.day:hover { background: #eef5ff; }
+.day.other-month { background: #f4f4f4; color: #aaa; }
+.day.today { border-color: #4a90d9; background: #eaf2fb; }
+.day.selected { border-color: #e67e22; box-shadow: 0 0 0 2px #f5c28a inset; }
+.day .num { font-weight: bold; display: inline-block; margin-bottom: 1px; font-size: 13px; }
+.day .dot {
+  display: inline-block; width: 6px; height: 6px; background: #e67e22;
+  border-radius: 50%; margin-left: 3px; vertical-align: middle;
+}
+
+.note {
+  font-size: 10px; background: #fffbe0; border: 1px solid #e6d97a;
+  border-radius: 2px; padding: 1px 3px; margin-bottom: 1px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.more { font-size: 9px; color: #888; }
+
+.panel { margin-top: 12px; border-top: 1px solid #ddd; padding-top: 12px; }
+.panel h2 { font-size: 15px; margin: 0 0 8px; font-weight: normal; }
+
+.add-form { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.add-form input[type="text"] { flex: 1; min-width: 140px; padding: 8px; border: 1px solid #bbb; border-radius: 6px; font-size: 14px; }
+.add-form input[type="time"] { padding: 8px; border: 1px solid #bbb; border-radius: 6px; font-size: 14px; }
+.add-form button {
+  padding: 8px 14px; background: #4a90d9; color: #fff; border: none;
+  border-radius: 6px; cursor: pointer; font-size: 14px;
+}
+.add-form button:hover { background: #3a7cc0; }
+
+.notes-list { list-style: none; padding: 0; margin: 0; }
+.notes-list li {
+  display: flex; justify-content: space-between; align-items: center;
+  background: #f9f9f9; border: 1px solid #e0e0e0; border-radius: 6px;
+  padding: 8px 10px; margin-bottom: 5px; font-size: 14px; gap: 8px;
+}
+.notes-list li.empty { background: none; border: none; color: #999; font-size: 13px; padding-left: 0; }
+.notes-list .text { flex: 1; }
+.notes-list .time { color: #4a90d9; font-weight: bold; margin-right: 6px; }
+.notes-list .bell { color: #e67e22; margin-left: 4px; }
+.notes-list .del {
+  background: none; border: none; color: #c00; cursor: pointer;
+  font-size: 20px; line-height: 1; padding: 0 4px;
+}
+
+.hint { font-size: 12px; color: #888; margin-top: 8px; }
+
+/* Разрешение на уведомления */
+.notify-bar {
+  background: #fffbe0; border: 1px solid #e6d97a; border-radius: 6px;
+  padding: 8px 12px; margin-bottom: 12px; font-size: 13px;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.notify-bar button {
+  background: #e67e22; color: #fff; border: none; padding: 6px 12px;
+  border-radius: 6px; cursor: pointer; font-size: 13px;
+}
+
+/* ============ ТЕЛЕФОН ============ */
+@media (max-width: 600px) {
+  body { padding: 6px; font-size: 14px; }
+  .app, .auth { border-radius: 6px; padding: 10px; }
+  .auth { margin: 20px auto; }
+  .day { min-height: 52px; font-size: 11px; padding: 2px; }
+  .day .num { font-size: 12px; }
+  .note { font-size: 9px; padding: 0 2px; }
+  .more { font-size: 8px; }
+  .weekdays div { font-size: 10px; padding: 4px 0; }
+  .nav button { padding: 8px 10px; font-size: 13px; }
+  .nav .month-title { font-size: 14px; }
+  .topbar h1 { font-size: 16px; }
+  .add-form input[type="text"] { min-width: 100%; }
+  .add-form input[type="time"] { width: 100%; }
+  .add-form button { width: 100%; padding: 10px; }
+  .notes-list li { font-size: 13px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============ АВТОРИЗАЦИЯ ============ -->
+<div class="auth" id="authScreen">
+  <h1 id="authTitle">Вход</h1>
+  <div class="tabs">
+    <button id="tabLogin" class="active">Вход</button>
+    <button id="tabRegister">Регистрация</button>
+  </div>
+  <label for="authLogin">Логин</label>
+  <input type="text" id="authLogin" placeholder="например: ivan" maxlength="20" autocomplete="username">
+  <label for="authPass">Пароль</label>
+  <input type="password" id="authPass" placeholder="не меньше 4 символов" maxlength="40" autocomplete="current-password">
+  <button class="submit" id="authSubmit">Войти</button>
+  <div class="msg" id="authMsg"></div>
+</div>
+
+<!-- ============ КАЛЕНДАРЬ ============ -->
+<div class="app hidden" id="appScreen">
+
+  <div class="topbar">
+    <h1>Календарь педагога</h1>
+    <div class="user">
+      <span>Вы: <b id="currentUser"></b></span>
+      <button id="logoutBtn">Выйти</button>
+    </div>
+  </div>
+
+  <div class="notify-bar" id="notifyBar">
+    <span>🔔 Разрешите уведомления, чтобы не пропустить дела.</span>
+    <button id="allowNotify">Разрешить</button>
+  </div>
+
+  <div class="upcoming" id="upcoming"></div>
+
+  <div class="nav">
+    <button id="prevMonth">←</button>
+    <div class="month-title" id="monthTitle"></div>
+    <button id="nextMonth">→</button>
+    <button id="todayBtn">Сегодня</button>
+  </div>
+
+  <div class="weekdays">
+    <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div>
+  </div>
+  <div class="days" id="days"></div>
+
+  <div class="panel">
+    <h2 id="panelTitle">Заметки</h2>
+    <div class="add-form">
+      <input type="text" id="noteInput" placeholder="Новое дело..." maxlength="80">
+      <input type="time" id="noteTime" title="Время (необязательно)">
+      <button id="addBtn">Добавить</button>
+    </div>
+    <ul class="notes-list" id="notesList"></ul>
+    <div class="hint">Кликните на день. У дела можно указать время — тогда придёт уведомление.</div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   ПОЛЬЗОВАТЕЛИ
+   users = {
+     "ivan": { password: hash, notes: { "2026-12-09": [{text:"...", time:"14:30"}] } }
+   }
+   ========================================================= */
+function simpleHash(str) {
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) {
+    h = ((h << 5) + h) + str.charCodeAt(i);
+    h = h & 0xffffffff;
+  }
+  return String(h >>> 0);
+}
+function loadUsers() {
+  try { return JSON.parse(localStorage.getItem('calUsers') || '{}'); }
+  catch (e) { return {}; }
+}
+function saveUsers(users) { localStorage.setItem('calUsers', JSON.stringify(users)); }
+
+let users = loadUsers();
+let currentUser = localStorage.getItem('calCurrent') || null;
+if (currentUser && !users[currentUser]) currentUser = null;
+
+/* =========================================================
+   АВТОРИЗАЦИЯ
+   ========================================================= */
+const authScreen = document.getElementById('authScreen');
+const appScreen = document.getElementById('appScreen');
+const authTitle = document.getElementById('authTitle');
+const authLogin = document.getElementById('authLogin');
+const authPass = document.getElementById('authPass');
+const authSubmit = document.getElementById('authSubmit');
+const authMsg = document.getElementById('authMsg');
+const tabLogin = document.getElementById('tabLogin');
+const tabRegister = document.getElementById('tabRegister');
+const currentUserEl = document.getElementById('currentUser');
+
+let authMode = 'login';
+
+function setAuthMode(mode) {
+  authMode = mode;
+  authMsg.textContent = '';
+  authMsg.className = 'msg';
+  if (mode === 'login') {
+    authTitle.textContent = 'Вход';
+    authSubmit.textContent = 'Войти';
+    tabLogin.classList.add('active');
+    tabRegister.classList.remove('active');
+  } else {
+    authTitle.textContent = 'Регистрация';
+    authSubmit.textContent = 'Зарегистрироваться';
+    tabRegister.classList.add('active');
+    tabLogin.classList.remove('active');
+  }
+}
+function showMsg(text, type) {
+  authMsg.textContent = text;
+  authMsg.className = 'msg ' + (type || '');
+}
+tabLogin.addEventListener('click', () => setAuthMode('login'));
+tabRegister.addEventListener('click', () => setAuthMode('register'));
+
+authSubmit.addEventListener('click', () => {
+  const login = authLogin.value.trim().toLowerCase();
+  const pass = authPass.value;
+  if (!login) { showMsg('Введите логин.', 'error'); return; }
+  if (!pass) { showMsg('Введите пароль.', 'error'); return; }
+  if (login.length < 3) { showMsg('Логин — минимум 3 символа.', 'error'); return; }
+  if (pass.length < 4) { showMsg('Пароль — минимум 4 символа.', 'error'); return; }
+
+  if (authMode === 'register') {
+    if (users[login]) { showMsg('Такой логин уже занят.', 'error'); return; }
+    users[login] = { password: simpleHash(pass), notes: {} };
+    saveUsers(users);
+    showMsg('Аккаунт создан! Теперь входите.', 'ok');
+    authPass.value = '';
+    setAuthMode('login');
+    authLogin.value = login;
+    return;
+  }
+  if (!users[login]) { showMsg('Пользователь не найден.', 'error'); return; }
+  if (users[login].password !== simpleHash(pass)) { showMsg('Неверный пароль.', 'error'); return; }
+
+  currentUser = login;
+  localStorage.setItem('calCurrent', currentUser);
+  authPass.value = '';
+  authMsg.textContent = '';
+  enterApp();
+});
+
+[authLogin, authPass].forEach(el => {
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') authSubmit.click(); });
+});
+
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  currentUser = null;
+  localStorage.removeItem('calCurrent');
+  appScreen.classList.add('hidden');
+  authScreen.classList.remove('hidden');
+  authLogin.value = '';
+  authPass.value = '';
+  setAuthMode('login');
+});
+
+/* =========================================================
+   КАЛЕНДАРЬ
+   ========================================================= */
+let notes = {};
+const today = new Date();
+let viewYear = today.getFullYear();
+let viewMonth = today.getMonth();
+let selectedKey = null;
+
+const daysEl = document.getElementById('days');
+const monthTitleEl = document.getElementById('monthTitle');
+const panelTitleEl = document.getElementById('panelTitle');
+const notesListEl = document.getElementById('notesList');
+const noteInput = document.getElementById('noteInput');
+const noteTime = document.getElementById('noteTime');
+const addBtn = document.getElementById('addBtn');
+const upcomingEl = document.getElementById('upcoming');
+const notifyBar = document.getElementById('notifyBar');
+
+const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь',
+                'Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+
+function keyOf(y, m, d) {
+  return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+function saveNotes() {
+  if (!currentUser) return;
+  users[currentUser].notes = notes;
+  saveUsers(users);
+}
+function todayKey() {
+  return keyOf(today.getFullYear(), today.getMonth(), today.getDate());
+}
+
+function enterApp() {
+  authScreen.classList.add('hidden');
+  appScreen.classList.remove('hidden');
+  currentUserEl.textContent = currentUser;
+
+  notes = users[currentUser].notes || {};
+  // приведём старый формат (строки) к новому ({text,time})
+  Object.keys(notes).forEach(k => {
+    notes[k] = notes[k].map(n => typeof n === 'string' ? { text: n, time: '' } : n);
+  });
+
+  selectedKey = todayKey();
+  viewYear = today.getFullYear();
+  viewMonth = today.getMonth();
+
+  renderCalendar();
+  renderPanel();
+  renderUpcoming();
+  updateNotifyBar();
+  scheduleNotifications();
+}
+
+function renderCalendar() {
+  monthTitleEl.textContent = `${MONTHS[viewMonth]} ${viewYear}`;
+  daysEl.innerHTML = '';
+
+  const firstDay = new Date(viewYear, viewMonth, 1);
+  let startOffset = firstDay.getDay() - 1;
+  if (startOffset < 0) startOffset = 6;
+
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate();
+  const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+
+  for (let i = 0; i < totalCells; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'day';
+    let dayNum, cellYear = viewYear, cellMonth = viewMonth, otherMonth = false;
+
+    if (i < startOffset) {
+      dayNum = daysInPrevMonth - startOffset + i + 1;
+      cellMonth = viewMonth - 1;
+      if (cellMonth < 0) { cellMonth = 11; cellYear--; }
+      otherMonth = true;
+    } else if (i >= startOffset + daysInMonth) {
+      dayNum = i - startOffset - daysInMonth + 1;
+      cellMonth = viewMonth + 1;
+      if (cellMonth > 11) { cellMonth = 0; cellYear++; }
+      otherMonth = true;
+    } else {
+      dayNum = i - startOffset + 1;
+    }
+
+    const key = keyOf(cellYear, cellMonth, dayNum);
+    if (otherMonth) cell.classList.add('other-month');
+    if (key === todayKey()) cell.classList.add('today');
+    if (key === selectedKey) cell.classList.add('selected');
+
+    const numEl = document.createElement('div');
+    numEl.className = 'num';
+    numEl.textContent = dayNum;
+
+    const dayNotes = notes[key] || [];
+    if (dayNotes.length > 0) {
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      numEl.appendChild(dot);
+    }
+    cell.appendChild(numEl);
+
+    dayNotes.slice(0, 2).forEach(n => {
+      const el = document.createElement('div');
+      el.className = 'note';
+      el.textContent = (n.time ? n.time + ' ' : '') + n.text;
+      cell.appendChild(el);
+    });
+    if (dayNotes.length > 2) {
+      const more = document.createElement('div');
+      more.className = 'more';
+      more.textContent = `+${dayNotes.length - 2}`;
+      cell.appendChild(more);
+    }
+
+    cell.addEventListener('click', () => {
+      selectedKey = key;
+      if (otherMonth) { viewYear = cellYear; viewMonth = cellMonth; }
+      renderCalendar();
+      renderPanel();
+    });
+
+    daysEl.appendChild(cell);
+  }
+}
+
+function renderPanel() {
+  notesListEl.innerHTML = '';
+  if (!selectedKey) {
+    panelTitleEl.textContent = 'Заметки — выберите день';
+    noteInput.disabled = true;
+    noteTime.disabled = true;
+    addBtn.disabled = true;
+    return;
+  }
+  const [y, m, d] = selectedKey.split('-').map(Number);
+  panelTitleEl.textContent = `Заметки на ${d}.${String(m).padStart(2, '0')}.${y}`;
+  noteInput.disabled = false;
+  noteTime.disabled = false;
+  addBtn.disabled = false;
+
+  const list = notes[selectedKey] || [];
+  if (list.length === 0) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = 'Пока пусто. Добавьте первое дело.';
+    notesListEl.appendChild(li);
+    return;
+  }
+  list.forEach((item, index) => {
+    const li = document.createElement('li');
+    const span = document.createElement('span');
+    span.className = 'text';
+    if (item.time) {
+      const t = document.createElement('span');
+      t.className = 'time';
+      t.textContent = item.time;
+      span.appendChild(t);
+    }
+    span.appendChild(document.createTextNode(item.text));
+    if (item.time) {
+      const bell = document.createElement('span');
+      bell.className = 'bell';
+      bell.textContent = '🔔';
+      span.appendChild(bell);
+    }
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.textContent = '×';
+    del.title = 'Удалить';
+    del.addEventListener('click', () => {
+      notes[selectedKey].splice(index, 1);
+      if (notes[selectedKey].length === 0) delete notes[selectedKey];
+      saveNotes();
+      renderCalendar();
+      renderPanel();
+      renderUpcoming();
+      scheduleNotifications();
+    });
+    li.appendChild(span);
+    li.appendChild(del);
+    notesListEl.appendChild(li);
+  });
+}
+
+function addNote() {
+  if (!selectedKey) return;
+  const text = noteInput.value.trim();
+  if (!text) return;
+  const time = noteTime.value || '';
+  if (!notes[selectedKey]) notes[selectedKey] = [];
+  notes[selectedKey].push({ text, time });
+  saveNotes();
+  noteInput.value = '';
+  noteTime.value = '';
+  noteInput.focus();
+  renderCalendar();
+  renderPanel();
+  renderUpcoming();
+  scheduleNotifications();
+}
+
+addBtn.addEventListener('click', addNote);
+noteInput.addEventListener('keydown', e => { if (e.key === 'Enter') addNote(); });
+
+document.getElementById('prevMonth').addEventListener('click', () => {
+  viewMonth--;
+  if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+  renderCalendar();
+});
+document.getElementById('nextMonth').addEventListener('click', () => {
+  viewMonth++;
+  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  renderCalendar();
+});
+document.getElementById('todayBtn').addEventListener('click', () => {
+  viewYear = today.getFullYear();
+  viewMonth = today.getMonth();
+  selectedKey = todayKey();
+  renderCalendar();
+  renderPanel();
+});
+
+/* =========================================================
+   БЛИЖАЙШИЕ ДЕЛА
+   ========================================================= */
+function renderUpcoming() {
+  const items = [];
+  const now = new Date();
+  const todayStr = todayKey();
+  const tomorrow = new Date(now.getTime() + 86400000);
+  const tomorrowStr = keyOf(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate());
+
+  Object.keys(notes).forEach(key => {
+    notes[key].forEach(n => {
+      if (!n.time) return;
+      const dt = new Date(key + 'T' + n.time);
+      if (isNaN(dt)) return;
+      if (dt >= now) items.push({ dt, text: n.text, key });
+    });
+  });
+  items.sort((a, b) => a.dt - b.dt);
+
+  if (items.length === 0) {
+    upcomingEl.innerHTML = '<span class="empty">Ближайших дел с временем нет.</span>';
+    return;
+  }
+  let html = '<strong>Ближайшие дела:</strong><ul>';
+  items.slice(0, 5).forEach(it => {
+    const k = keyOf(it.dt.getFullYear(), it.dt.getMonth(), it.dt.getDate());
+    let dayLabel;
+    if (k === todayStr) dayLabel = 'Сегодня';
+    else if (k === tomorrowStr) dayLabel = 'Завтра';
+    else dayLabel = `${it.dt.getDate()}.${String(it.dt.getMonth()+1).padStart(2,'0')}`;
+    const hh = String(it.dt.getHours()).padStart(2,'0');
+    const mm = String(it.dt.getMinutes()).padStart(2,'0');
+    html += `<li>${dayLabel} в ${hh}:${mm} — ${escapeHtml(it.text)}</li>`;
+  });
+  html += '</ul>';
+  upcomingEl.innerHTML = html;
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* =========================================================
+   УВЕДОМЛЕНИЯ
+   ========================================================= */
+function updateNotifyBar() {
+  if (!('Notification' in window)) { notifyBar.classList.add('hidden'); return; }
+  if (Notification.permission === 'granted' || Notification.permission === 'denied') {
+    notifyBar.classList.add('hidden');
+  } else {
+    notifyBar.classList.remove('hidden');
+  }
+}
+document.getElementById('allowNotify').addEventListener('click', async () => {
+  if (!('Notification' in window)) return;
+  const perm = await Notification.requestPermission();
+  updateNotifyBar();
+  if (perm === 'granted') {
+    new Notification('Уведомления включены', { body: 'Напоминания о делах будут приходить вовремя.' });
+    scheduleNotifications();
+  }
+});
+
+// Храним таймеры, чтобы не дублировались
+let scheduled = [];
+function scheduleNotifications() {
+  scheduled.forEach(id => clearTimeout(id));
+  scheduled = [];
+
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+  const now = Date.now();
+  const sentKey = 'calSent_' + (currentUser || '');
+  let sent = JSON.parse(localStorage.getItem(sentKey) || '[]');
+
+  Object.keys(notes).forEach(key => {
+    notes[key].forEach(n => {
+      if (!n.time) return;
+      const when = new Date(key + 'T' + n.time).getTime();
+      if (isNaN(when)) return;
+      const id = key + '|' + n.time + '|' + n.text;
+      if (sent.includes(id)) return;
+
+      const delta = when - now;
+      // уведомляем, если время в пределах следующих 24 часов (и не в прошлом более чем на 60 сек)
+      if (delta < -60000) return;
+      if (delta > 24 * 3600 * 1000) return;
+
+      const fire = () => {
+        if (Date.now() < when - 500) return; // ещё рано
+        try {
+          new Notification('Напоминание: ' + n.text, {
+            body: `Запланировано на ${n.time}`,
+            tag: id
+          });
+        } catch (e) {}
+        sent.push(id);
+        localStorage.setItem(sentKey, JSON.stringify(sent));
+      };
+
+      if (delta <= 0) {
+        // время уже пришло (в пределах минуты)
+        fire();
+      } else {
+        const tid = setTimeout(() => { fire(); renderUpcoming(); }, delta);
+        scheduled.push(tid);
+      }
+    });
+  });
+}
+
+// Периодически обновляем «ближайшие дела» и проверяем время
+setInterval(() => {
+  if (currentUser) { renderUpcoming(); scheduleNotifications(); }
+}, 60 * 1000);
+
+/* =========================================================
+   PWA (установка на телефон)
+   ========================================================= */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+/* =========================================================
+   СТАРТ
+   ========================================================= */
+if (currentUser) {
+  enterApp();
+} else {
+  authScreen.classList.remove('hidden');
+  appScreen.classList.add('hidden');
+  setAuthMode('login');
+}
+</script>
+</body>
+</html>
